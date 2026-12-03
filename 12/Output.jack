@@ -17,9 +17,17 @@ class Output {
 
     // Character map for displaying characters
     static Array charMaps; 
+    static int cursorRow;
+    static int cursorCol;
+    static Array screen;
 
     /** Initializes the screen, and locates the cursor at the screen's top-left. */
     function void init() {
+        let screen = 16384;
+        let cursorRow = 0;
+        let cursorCol = 0;
+        do Output.initMap();
+        return;
     }
 
     // Initializes the character map array
@@ -70,7 +78,7 @@ class Output {
         do Output.create(64,30,51,51,59,59,59,27,3,30,0,0);  // @
         do Output.create(63,30,51,51,24,12,12,0,12,12,0,0);  // ?
 
-        do Output.create(65,0,0,0,0,0,0,0,0,0,0,0);          // A ** TO BE FILLED **
+        do Output.create(65,12,30,51,51,63,51,51,51,51,0,0);  // A
         do Output.create(66,31,51,51,51,31,51,51,51,31,0,0); // B
         do Output.create(67,28,54,35,3,3,3,35,54,28,0,0);    // C
         do Output.create(68,15,27,51,51,51,51,51,27,15,0,0); // D
@@ -136,15 +144,15 @@ class Output {
         do Output.create(125,7,12,12,12,56,12,12,12,7,0,0);    // }
         do Output.create(126,38,45,25,0,0,0,0,0,0,0,0);        // ~
 
-	return;
+	    return;
     }
 
     // Creates the character map array of the given character index, using the given values.
     function void create(int index, int a, int b, int c, int d, int e,
                          int f, int g, int h, int i, int j, int k) {
-	var Array map;
+	    var Array map;
 
-	let map = Array.new(11);
+	    let map = Array.new(11);
         let charMaps[index] = map;
 
         let map[0] = a;
@@ -172,31 +180,104 @@ class Output {
         return charMaps[c];
     }
 
+    function void drawChar(char c) {
+        var Array map;
+        var int i, addr, value, bits, mask;
+        let map = Output.getMap(c);
+        let i = 0;
+        while (i < 11) {
+            let addr = ((cursorRow * 11) + i) * 32 + (cursorCol / 2);
+            let value = screen[addr];
+            let bits = map[i];
+            if ((cursorCol - ((cursorCol / 2) * 2)) = 1) {
+                let bits = bits * 256;
+            }
+            let mask = ~bits;
+            let value = (value & mask) | bits;
+            let screen[addr] = value;
+            let i = i + 1;
+        }
+        return;
+    }
+
     /** Moves the cursor to the j-th column of the i-th row,
      *  and erases the character displayed there. */
     function void moveCursor(int i, int j) {
+        if ((i < 0) | (i > 22) | (j < 0) | (j > 63)) {
+            return;
+        }
+        let cursorRow = i;
+        let cursorCol = j;
+        do Output.drawChar(32);
+        return;
     }
 
     /** Displays the given character at the cursor location,
      *  and advances the cursor one column forward. */
     function void printChar(char c) {
+        if (c = String.newLine()) {
+            do Output.println();
+            return;
+        }
+        if (c = String.backSpace()) {
+            do Output.backSpace();
+            return;
+        }
+        do Output.drawChar(c, false);
+        let cursorCol = cursorCol + 1;
+        if (cursorCol > 63) {
+            do Output.println();
+        }
+        return;
     }
 
     /** displays the given string starting at the cursor location,
      *  and advances the cursor appropriately. */
     function void printString(String s) {
+        var int i, len;
+        let i = 0;
+        let len = s.length();
+        while (i < len) {
+            do Output.printChar(s.charAt(i));
+            let i = i + 1;
+        }
+        return;
     }
 
     /** Displays the given integer starting at the cursor location,
      *  and advances the cursor appropriately. */
     function void printInt(int i) {
+        var String s;
+        let s = String.new(6);
+        do s.setInt(i);
+        do Output.printString(s);
+        do s.dispose();
+        return;
     }
 
     /** Advances the cursor to the beginning of the next line. */
     function void println() {
+        let cursorCol = 0;
+        let cursorRow = cursorRow + 1;
+        if (cursorRow > 22) {
+            let cursorRow = 0;
+        }
+        return;
     }
 
     /** Moves the cursor one column back. */
     function void backSpace() {
+        if (cursorCol = 0) {
+            if (cursorRow = 0) { return; }
+            let cursorRow = cursorRow - 1;
+            let cursorCol = 63;
+        } else {
+            let cursorCol = cursorCol - 1;
+        }
+        do Output.drawChar(32);
+        return;
     }
 }
+
+
+
